@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using UniverseLib.UI;
 using UniverseLib.UI.Models;
 #if UNHOLLOWER
@@ -128,8 +128,8 @@ internal class TimeScaleWidget
                 return;
             }
 #endif
-            ExplorerCore.Harmony.Patch(target,
-                prefix: new(AccessTools.Method(typeof(TimeScaleWidget), nameof(Prefix_Time_set_timeScale))));
+            HarmonyCompat.Patch(ExplorerCore.Harmony, target,
+                new(AccessTools.Method(typeof(TimeScaleWidget), nameof(Prefix_Time_set_timeScale))));
         }
         catch (Exception e)
         {

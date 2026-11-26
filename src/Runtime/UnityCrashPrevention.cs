@@ -1,4 +1,4 @@
-﻿namespace UnityExplorer.Runtime
+namespace UnityExplorer.Runtime
 {
     internal static class UnityCrashPrevention
     {
@@ -18,7 +18,8 @@
         {
             try
             {
-                harmony.Patch(
+                HarmonyCompat.Patch(
+                    harmony,
                     HarmonyLib.AccessTools.Method(typeof(T), orig, argTypes),
                     new HarmonyLib.HarmonyMethod(HarmonyLib.AccessTools.Method(typeof(UnityCrashPrevention), prefix)));
             }
