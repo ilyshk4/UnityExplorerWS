@@ -1,4 +1,4 @@
-﻿using UnityExplorer.UI;
+using UnityExplorer.UI;
 #if CPP
 #if UNHOLLOWER
 using UnhollowerRuntimeLib;
@@ -47,6 +47,9 @@ public class ExplorerBehaviour : MonoBehaviour
     {
         if (quitting) return;
         quitting = true;
+
+        Mcp.McpServer.Shutdown();
+
         if (UIManager.UIRoot)
             TryDestroy(UIManager.UIRoot.transform.root.gameObject);
 

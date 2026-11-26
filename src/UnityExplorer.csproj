@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -133,6 +133,9 @@
   <!-- ~~~~~ NUGET ~~~~~ -->
   <ItemGroup>
     <PackageReference Include="HarmonyX" Version="2.5.2" IncludeAssets="compile" />
+    <!-- lib/net35/mcs.dll is a MonoMod-based Mono.CSharp build: its evaluator loads MonoMod at runtime -->
+    <PackageReference Include="MonoMod.RuntimeDetour" Version="22.3.23.4" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Samboy063.Tomlet" Version="3.1.3" />
     <PackageReference Include="Microsoft.Unity.Analyzers" Version="1.19.0">
       <PrivateAssets>all</PrivateAssets>

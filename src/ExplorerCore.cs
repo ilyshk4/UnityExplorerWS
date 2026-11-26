@@ -9,6 +9,7 @@ global using UniverseLib;
 global using UniverseLib.Utility;
 
 using UnityExplorer.Config;
+using UnityExplorer.Mcp;
 using UnityExplorer.ObjectExplorer;
 using UnityExplorer.Runtime;
 using UnityExplorer.UI;
@@ -21,7 +22,7 @@ namespace UnityExplorer;
 public static class ExplorerCore
 {
     public const string NAME = "UnityExplorer";
-    public const string VERSION = "4.13.8";
+    public const string VERSION = "4.13.9";
     public const string AUTHOR = "Sinai, yukieiji";
     public const string GUID = "com.sinai.unityexplorer";
 
@@ -74,11 +75,14 @@ public static class ExplorerCore
 
         Log($"{NAME} {VERSION} ({Universe.Context}) initialized.");
 
+        McpServer.Init();
+
         // InspectorManager.Inspect(typeof(Tests.TestClass));
     }
 
     internal static void Update()
     {
+        McpServer.Update();
         ExplorerKeybind.Update();
     }
 
