@@ -1,4 +1,4 @@
-# 4.13.7 — Unity 6.3 and stock Harmony 2.x compatibility
+# 4.13.8 — Unity 6.3 and stock Harmony 2.x compatibility
 
 This is a community fork of [yukieiji/UnityExplorer](https://github.com/yukieiji/UnityExplorer) (GPL-3.0).
 It keeps the standalone Mono build working on Unity 6.3+ without a patched Harmony.
@@ -15,16 +15,22 @@ It keeps the standalone Mono build working on Unity 6.3+ without a patched Harmo
   the five-argument overload. They now go through `HarmonyCompat.Patch`, which resolves the
   five-argument overload reflectively, so no Harmony side-patch is required.
 
+## Verified
+
+Tested in a Unity 6000.3.22f1 Mono player with the game's own Harmony 2.4.3: UnityExplorer starts,
+the inspector opens with F7, the object explorer lists the scene, and the log contains no exceptions.
+
 ## Install (standalone)
 
 1. Extract `UnityExplorer.STANDALONE.Mono.dll` and `UniverseLib.Mono.dll` into a folder named
-   `UnityExplorer` next to the game executable, or directly next to the executable.
+   `UnityExplorer` next to the game executable (or next to the game's persistent data folder), or
+   directly next to the executable.
 2. Start the game and press **F7**.
 
 ## Source
 
 Complete corresponding source for this release:
-https://github.com/ilyshk4/UnityExplorerWS/tree/v4.13.7
+https://github.com/ilyshk4/UnityExplorerWS/tree/v4.13.8
 
 ## License
 

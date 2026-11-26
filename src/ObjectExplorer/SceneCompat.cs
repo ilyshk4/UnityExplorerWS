@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Reflection;
 using UnityEngine.SceneManagement;
 
@@ -60,16 +60,19 @@ internal static class SceneCompat
         {
             return Enum.ToObject(targetType, value);
         }
+
         ConstructorInfo? ctor = targetType.GetConstructor(InstanceFlags, null, new[] { typeof(int) }, null);
         if (ctor != null)
         {
             return ctor.Invoke(new object[] { value });
         }
-        MethodInfo? op = targetType.GetMethod("op_Implicit", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(int) }, null);
-        if (op != null && op.ReturnType == targetType)
+
+        MethodInfo? op = FindImplicit(targetType, typeof(int), targetType);
+        if (op != null)
         {
             return op.Invoke(null, new object[] { value });
         }
+
         FieldInfo? inner = targetType.GetField("m_Handle", InstanceFlags);
         if (inner != null)
         {
@@ -77,6 +80,7 @@ internal static class SceneCompat
             inner.SetValue(boxed, Convert.ChangeType(value, inner.FieldType));
             return boxed;
         }
+
         throw new NotSupportedException($"Cannot convert int to {targetType.FullName} for a Unity Scene handle.");
     }
 
@@ -90,17 +94,43 @@ internal static class SceneCompat
         {
             return intValue;
         }
+
         Type type = value.GetType();
-        MethodInfo? op = type.GetMethod("op_Implicit", BindingFlags.Public | BindingFlags.Static, null, new[] { type }, null);
-        if (op != null && op.ReturnType == typeof(int))
+
+        // SceneHandle exposes more than one op_Implicit, so pick the int-returning one by hand:
+        // Type.GetMethod with a signature throws AmbiguousMatchException here.
+        MethodInfo? op = FindImplicit(type, type, typeof(int));
+        if (op != null)
         {
             return (int)op.Invoke(null, new[] { value });
         }
+
         FieldInfo? inner = type.GetField("m_Handle", InstanceFlags);
-        if (inner != null)
+        if (inner != null && inner.FieldType == typeof(int))
         {
-            return Convert.ToInt32(inner.GetValue(value));
+            return (int)inner.GetValue(value);
         }
+
         return Convert.ToInt32(value);
+    }
+
+    /// <summary>Finds <c>op_Implicit</c> declared on <paramref name="declaredOn"/> with the given signature.</summary>
+    private static MethodInfo? FindImplicit(Type declaredOn, Type parameterType, Type returnType)
+    {
+        foreach (MethodInfo method in declaredOn.GetMethods(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (method.Name != "op_Implicit" || method.ReturnType != returnType)
+            {
+                continue;
+            }
+
+            ParameterInfo[] parameters = method.GetParameters();
+            if (parameters.Length == 1 && parameters[0].ParameterType == parameterType)
+            {
+                return method;
+            }
+        }
+
+        return null;
     }
 }
