@@ -1,4 +1,4 @@
-﻿using UnityExplorer.ObjectExplorer;
+using UnityExplorer.ObjectExplorer;
 using UnityExplorer.UI.Panels;
 using UniverseLib.UI;
 using UniverseLib.UI.Models;
@@ -13,7 +13,7 @@ namespace UnityExplorer.UI.Widgets
         string lastGoName;
         string lastPath;
         bool lastParentState;
-        int lastSceneHandle;
+        long lastSceneHandle;
         string lastTag;
         int lastLayer;
         int lastFlags;

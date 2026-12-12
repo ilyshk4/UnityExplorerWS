@@ -1,3 +1,36 @@
+# 4.13.10 — Unity 6.7 (6000.7) support
+
+Keeps the standalone Mono build usable on Unity 6.7, where the scene handle stopped being an `int`.
+
+## Fixes
+
+- **Unity 6.7 (6000.7)** — `SceneHandle` now wraps an `EntityId` (index + version) and its
+  `SceneHandle -> int` conversion was changed to throw `NotImplementedException`. The handle layer
+  still called that operator, so every scene lookup threw `NotImplementedException` inside
+  `SceneHandler.InspectingAssetScene` on the first frame the object explorer updated. The handle is
+  now read as a `long`: the plain `int` on older versions, the `EntityId` raw 64-bit value on 6.7+.
+  The synthetic `DontDestroyOnLoad` (-12) and `HideAndDontSave` (-1) handles still land on those
+  values, so the rest of the explorer keeps comparing against the same constants.
+- **"DontDestroyOnLoad" detection** — Unity 6.7 no longer returns a name for the synthetic
+  `DontDestroyOnLoad` handle, and the scene only exists once something has called
+  `DontDestroyOnLoad`. The loaded-scene scan is now the primary check and is retried while the
+  scene is missing, so the entry appears when the game creates it instead of logging a warning at
+  startup.
+
+## Verified
+
+Tested with a Unity 6000.7.0f1 Mono player: UnityExplorer starts, the F7 UI opens, the scene
+explorer lists `Map` and `Fields` without exceptions, and the MCP server comes up on
+`http://127.0.0.1:27183/mcp`.
+
+## Notes
+
+- Unity 6.3/6.4/6.5 still take the `int` path through the same compatibility layer; nothing changes
+  for them.
+- No GitHub release has been published for this version yet.
+
+---
+
 # 4.13.9 - MCP server for AI agents
 
 Adds an MCP server to the fork. An AI agent can inspect and change the running game.

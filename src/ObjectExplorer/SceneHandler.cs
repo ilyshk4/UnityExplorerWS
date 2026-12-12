@@ -1,4 +1,4 @@
-﻿using UnityEngine.SceneManagement;
+using UnityEngine.SceneManagement;
 
 #nullable enable
 
@@ -46,7 +46,7 @@ public static class SceneHandler
     internal static int DefaultSceneCount => 1 + (DontDestroyExists ? 1 : 0);
 
     /// <summary>Whether or not we are currently inspecting the "HideAndDontSave" asset scene.</summary>
-    public static bool InspectingAssetScene => SelectedScene.HasValue && SceneCompat.GetHandle(SelectedScene.Value) == -1;
+    public static bool InspectingAssetScene => SelectedScene.HasValue && SceneCompat.IsAssetScene(SelectedScene.Value);
 
     /// <summary>Whether or not we successfuly retrieved the names of the scenes in the build settings.</summary>
     public static bool WasAbleToGetScenesInBuild { get; private set; }
@@ -58,40 +58,12 @@ public static class SceneHandler
 
     internal static void Init()
     {
-        // Check if the game has "DontDestroyOnLoad"
-        try
-        {
-            Type? sceneType = ReflectionUtility.GetTypeByName("UnityEngine.SceneManagement.Scene");
-            if (sceneType == null)
-            {
-                throw new Exception("This version of Unity does not ship with the 'Scene' class, or it was not unstripped.");
-            }
-            MethodInfo? method = sceneType.GetMethod("GetNameInternal", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
-            string? sceneName = null;
-            if (method != null)
-            {
-                ParameterInfo[] parameters = method.GetParameters();
-                if (parameters.Length == 1)
-                {
-                    object arg = SceneCompat.FromInt(parameters[0].ParameterType, -12);
-                    sceneName = (string?)method.Invoke(null, new[] { arg });
-                }
-            }
-            if (string.IsNullOrEmpty(sceneName))
-            {
-                throw new Exception("Scene.GetNameInternal returned null for DontDestroyOnLoad scene.");
-            }
-            DontDestroyExists = sceneName == dontDestroyName;
-        }
-        catch (Exception ex)
-        {
-            ExplorerCore.LogWarning($"Unable to check for existence of DontDestroyOnLoad scene via Scene.GetNameInternal: {ex}");
-#pragma warning disable CS0618 // 型またはメンバーが旧型式です
-            ExplorerCore.LogWarning("Falling back to checking loaded scenes for DontDestroyOnLoad via SceneManager.GetAllScenes(). This uses a deprecated API.");
-            // 非推奨APIだけど、6年近くたってもまだ使われてるので仕方なく使う
-            DontDestroyExists = SceneManager.GetAllScenes().Any(s => s.name == dontDestroyName);
-#pragma warning restore CS0618 // 型またはメンバーが旧型式です
-        }
+        // Check if the game has "DontDestroyOnLoad".
+        //
+        // The loaded-scene scan is the reliable check: Unity 6.7 no longer answers the synthetic
+        // DontDestroyOnLoad handle with a name, and the scene only exists once something has called
+        // DontDestroyOnLoad. The handle lookup stays as a fallback for versions without the scan.
+        DontDestroyExists = HasDontDestroyScene();
 
         // Try to get all scenes in the build settings. This may not work.
         try
@@ -123,13 +95,62 @@ public static class SceneHandler
         }
     }
 
+    /// <summary>
+    /// Whether a "DontDestroyOnLoad" scene is currently loaded. Scans the loaded scenes first and
+    /// falls back to <c>Scene.GetNameInternal(-12)</c>, which Unity 6.7 no longer implements for the
+    /// synthetic handle.
+    /// </summary>
+    private static bool HasDontDestroyScene()
+    {
+#pragma warning disable CS0618 // The only API that lists the DontDestroyOnLoad scene.
+        try
+        {
+            return SceneManager.GetAllScenes().Any(s => s.name == dontDestroyName);
+        }
+        catch
+        {
+            // Fall through to the reflected handle lookup.
+        }
+#pragma warning restore CS0618
+
+        try
+        {
+            Type? sceneType = ReflectionUtility.GetTypeByName("UnityEngine.SceneManagement.Scene");
+            MethodInfo? method = sceneType?.GetMethod("GetNameInternal", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            if (method == null)
+            {
+                return false;
+            }
+
+            ParameterInfo[] parameters = method.GetParameters();
+            if (parameters.Length != 1)
+            {
+                return false;
+            }
+
+            object arg = SceneCompat.FromInt(parameters[0].ParameterType, -12);
+            return (string?)method.Invoke(null, new[] { arg }) == dontDestroyName;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     internal static void Update()
     {
+        // A "DontDestroyOnLoad" scene can be created after startup, so keep looking until it shows
+        // up. The scan allocates, so only retry occasionally.
+        if (!DontDestroyExists && Time.frameCount % 120 == 0)
+        {
+            DontDestroyExists = HasDontDestroyScene();
+        }
+
         // Inspected scene will exist if it's DontDestroyOnLoad or HideAndDontSave
         bool inspectedExists =
             SelectedScene.HasValue
-            && ((DontDestroyExists && SceneCompat.GetHandle(SelectedScene.Value) == -12)
-                || SceneCompat.GetHandle(SelectedScene.Value) == -1);
+            && ((DontDestroyExists && SceneCompat.IsDontDestroyScene(SelectedScene.Value))
+                || SceneCompat.IsAssetScene(SelectedScene.Value));
 
         LoadedScenes.Clear();
 
